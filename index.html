@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Modern Task Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #cceeff, #f9f9ff);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      color: #2c3e50;
+    }
+
+    .controls {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input:focus, select:focus {
+      border-color: #4CAF50;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #388e3c;
+    }
+
+    .board {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 25px;
+      padding: 30px 20px;
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    .column {
+      flex: 1;
+      min-width: 300px;
+      min-height: 500px;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer;
+    }
+
+    .column:hover {
+      transform: scale(1.02);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.15);
+    }
+
+    .column h2 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      color: #333;
+    }
+
+    
+    #todo {
+      background-color: #bbdefb; 
+    }
+
+    #progress {
+      background-color: #f8bbd0;
+    }
+
+    #done {
+      background-color: #c8e6c9;
+    }
+
+    .task {
+      background: white;
+      margin: 12px 0;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+      cursor: grab;
+      transition: 0.2s;
+      border-left: 5px solid #bbb;
+    }
+
+    .task:hover {
+      transform: scale(1.03);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .low { border-left-color: #4CAF50; }
+    .medium { border-left-color: #ff9800; }
+    .high { border-left-color: #f44336; }
+
+    #noResult {
+      font-weight: bold;
+      color: #d32f2f;
+      margin-top: 20px;
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .controls {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1> Modern Task Manager</h1>
+    <div class="controls">
+      <input type="text" id="taskInput" placeholder="Enter a new task">
+      <select id="priority">
+        <option value="low">Low Priority</option>
+        <option value="medium">Medium Priority</option>
+        <option value="high">High Priority</option>
+      </select>
+      <button onclick="addTask()">+ Add Task</button>
+
+      <input type="text" id="searchBox" placeholder="Search tasks">
+      <button onclick="searchTask()">🔍 Search</button>
+
+      <button onclick="clearAll()">🗑 Clear All</button>
+    </div>
+  </header>
+
+  <div class="board">
+    <div class="column" id="todo" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>To Do</h2>
+    </div>
+    <div class="column" id="progress" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>In Progress</h2>
+    </div>
+    <div class="column" id="done" ondrop="drop(event)" ondragover="allowDrop(event)">
+      <h2>Done</h2>
+    </div>
+  </div>
+
+  <p id="noResult">⚠ No results found</p>
+
+  <script>
+    let taskId = 0;
+
+    function addTask() {
+      const input = document.getElementById('taskInput');
+      const priority = document.getElementById('priority').value;
+      if (!input.value.trim()) return;
+
+      const task = document.createElement('div');
+      task.className = `task ${priority}`;
+      task.draggable = true;
+      task.ondragstart = drag;
+      task.id = `task-${taskId++}`;
+      task.innerText = input.value;
+
+      document.getElementById('todo').appendChild(task);
+      input.value = '';
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+    }
+
+    function drag(ev) {
+      ev.dataTransfer.setData("text", ev.target.id);
+    }
+
+    function drop(ev) {
+      ev.preventDefault();
+      const data = ev.dataTransfer.getData("text");
+      const task = document.getElementById(data);
+      const column = ev.target.closest(".column");
+      if (column) {
+        column.appendChild(task);
+      }
+    }
+
+    function searchTask() {
+      const query = document.getElementById("searchBox").value.toLowerCase();
+      const tasks = document.querySelectorAll(".task");
+      const noResultMsg = document.getElementById("noResult");
+      let found = false;
+
+      tasks.forEach(task => {
+        if (query === "") {
+          task.style.display = "";
+          found = true;
+        } else {
+          if (task.innerText.toLowerCase().includes(query)) {
+            task.style.display = "";
+            found = true;
+          } else {
+            task.style.display = "none";
+          }
+        }
+      });
+
+      noResultMsg.style.display = found ? "none" : "block";
+    }
+
+    function clearAll() {
+      document.querySelectorAll(".column").forEach(col => {
+        const title = col.querySelector("h2").innerText;
+        col.innerHTML = `<h2>${title}</h2>`;
+      });
+      document.getElementById("noResult").style.display = "none";
+    }
+  </script>
+</body>
+</html>
